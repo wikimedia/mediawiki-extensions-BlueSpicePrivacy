@@ -25,9 +25,16 @@ class PrivacyAdmin extends SpecialPage {
 	 * @param ConfigFactory $configFactory
 	 */
 	public function __construct( ModuleRegistry $moduleRegistry, ConfigFactory $configFactory ) {
-		parent::__construct( 'PrivacyAdmin', 'bs-privacy-admin' );
+		parent::__construct( 'PrivacyAdmin' );
 		$this->moduleRegistry = $moduleRegistry;
 		$this->configFactory = $configFactory;
+	}
+
+	/**
+	 * @return string
+	 */
+	public function getRestriction(): string {
+		return 'bs-privacy-admin';
 	}
 
 	/**

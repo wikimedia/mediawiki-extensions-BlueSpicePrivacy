@@ -45,6 +45,14 @@
 				"bs-privacy-alert": "\\BlueSpice\\Privacy\\AlertProvider\\MissingPrivacyPages::factory"
 			}
 		},
+		"BlueSpiceUserManager": {
+			"UserActionModules": [
+				{
+					"module": "ext.bluespice.privacy.userManager",
+					"permission": "bs-privacy-admin"
+				}
+			]
+		},
 		"BlueSpicePrivacy": {
 			"Modules": {
 				"anonymization": {
@@ -198,6 +206,15 @@
 		}
 	},
 	"ResourceModules": {
+		"ext.bluespice.privacy.userManager": {
+			"scripts": [
+				"userManager/ext.bluespice.privacy.userManager.js"
+			],
+			"messages": [
+				"bs-privacy-usermanager-anonymize",
+				"bs-privacy-usermanager-anonymize-confirm"
+			]
+		},
 		"ext.bluespice.privacy.styles": {
 			"styles": [
 				"ext.bluespice.privacy.styles.less"
@@ -537,6 +554,12 @@
 	},
 	"RestRoutes": [
 		{
+			"method": "POST",
+			"path": "/bs/privacy/v1/anonymize-user",
+			"class": "\\BlueSpice\\Privacy\\Rest\\AnonymizeUserHandler",
+			"services": [ "BlueSpicePrivacy.ModuleRegistry" ]
+		},
+		{
 			"path": "/bs/privacy/v1/all-consents",
 			"class": "\\BlueSpice\\Privacy\\Rest\\AllConsentStore",
 			"services": [
@@ -566,7 +589,8 @@
 		"BlueSpice\\Privacy\\": "src/"
 	},
 	"TestAutoloadNamespaces": {
-		"BlueSpice\\Privacy\\Tests\\": "tests/phpunit/"
+		"BlueSpice\\Privacy\\Tests\\Integration\\": "tests/phpunit/integration/",
+		"BlueSpice\\Privacy\\Tests\\Structure\\": "tests/phpunit/structure/"
 	},
 	"ServiceWiringFiles": [
 		"ServiceWiring.php"

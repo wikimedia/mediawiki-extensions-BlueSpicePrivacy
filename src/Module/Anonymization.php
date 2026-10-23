@@ -4,6 +4,7 @@ namespace BlueSpice\Privacy\Module;
 
 use BlueSpice\Privacy\Event\AnonymizationDone;
 use BlueSpice\Privacy\Event\AnonymizationRejected;
+use BlueSpice\Privacy\FarmAnonymizer;
 use BlueSpice\Privacy\ModuleRequestable;
 use Exception;
 use MediaWiki\Context\RequestContext;
@@ -44,6 +45,41 @@ class Anonymization extends ModuleRequestable {
 			default:
 				return parent::call( $func, $data );
 		}
+	}
+
+	/**
+	 * Anonymize another user, with a random new username.
+	 * Caller must be allowed to do this (`bs-privacy-admin`)
+	 *
+	 * @param string $username
+	 * @return Status Value contains `username` (new name) on success
+	 * @throws Exception
+	 */
+	public function anonymizeUserByAdmin( string $username ): Status {
+		if ( !$this->verifyUser() || !$this->checkAdminPermissions() ) {
+			return Status::newFatal( 'bs-privacy-admin-access-denied' );
+		}
+
+		$target = $this->userFactory->newFromName( $username );
+		if ( !$target || !$target->isRegistered() ) {
+			return Status::newFatal( 'bs-privacy-anonymize-user-not-found' );
+		}
+		if ( $target->getName() === $this->user->getName() ) {
+			return Status::newFatal( 'bs-privacy-anonymize-user-self' );
+		}
+		if ( $target->isSystemUser() ) {
+			return Status::newFatal( 'bs-privacy-anonymize-user-system' );
+		}
+		if ( preg_match( '/^Anon\d+$/', $target->getName() ) ) {
+			return Status::newFatal( 'bs-privacy-anonymize-user-already-anonymized' );
+		}
+
+		$newUsername = $this->getAlternativeUsername()->getValue()['username'];
+		$status = $this->runAnonymization( $target->getName(), $newUsername, true );
+		if ( !$status->isOK() ) {
+			return $status;
+		}
+		return Status::newGood( [ 'username' => $this->language->ucfirst( $newUsername ) ] );
 	}
 
 	/**
@@ -88,16 +124,18 @@ class Anonymization extends ModuleRequestable {
 	/**
 	 * @param string $oldUsername
 	 * @param string $username
+	 * @param bool $byAdmin
+	 *
 	 * @return Status
 	 * @throws Exception
 	 */
-	protected function runAnonymization( $oldUsername, $username ) {
+	protected function runAnonymization( $oldUsername, $username, bool $byAdmin = false ) {
 		$username = $this->language->ucfirst( $username );
 		if ( $this->checkUsernameSimple( $username ) === false ) {
 			return Status::newFatal( wfMessage( 'bs-privacy-anonymization-api-invalid-username' ) );
 		}
 
-		if ( !$this->isRequestable() && $this->user->getName() !== $oldUsername ) {
+		if ( !$byAdmin && !$this->isRequestable() && $this->user->getName() !== $oldUsername ) {
 			return Status::newFatal( wfMessage( 'bs-privacy-api-username-mismatch' ) );
 		}
 
@@ -107,13 +145,17 @@ class Anonymization extends ModuleRequestable {
 		] );
 
 		if ( $status->isOK() ) {
+			// Queued, as the other wikis cannot be processed within this request. Failures are logged
+			FarmAnonymizer::newFromServices( MediaWikiServices::getInstance() )
+				?->queue( $oldUsername, $username );
 			$this->logAction( [
 				'oldUsername' => $oldUsername,
 				'newUsername' => $username
 			] );
 
 			$user = $this->userFactory->newFromName( $username );
-			if ( $user ) {
+			// Admin-initiated anonymization is not a response to a user request
+			if ( $user && !$byAdmin ) {
 				$event = new AnonymizationDone( $this->user, $oldUsername, $user );
 				$this->notify( $event );
 			}

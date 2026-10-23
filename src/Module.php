@@ -93,7 +93,16 @@ abstract class Module implements IModule {
 	 */
 	public function getHandlers() {
 		$handlerRegistry = new HandlerRegistry();
-		return $handlerRegistry->getAllHandlers();
+		$handlers = array_values( $handlerRegistry->getAllHandlers() );
+		// Core handlers must run before extension-provided ones, as the latter
+		// rely on the state they set up (e.g. renamed user and moved user page)
+		$isCore = static function ( $handler ) {
+			return str_starts_with( ltrim( (string)$handler, '\\' ), 'BlueSpice\\Privacy\\Handler\\' );
+		};
+		usort( $handlers, static function ( $a, $b ) use ( $isCore ) {
+			return (int)$isCore( $b ) <=> (int)$isCore( $a );
+		} );
+		return $handlers;
 	}
 
 	/**
