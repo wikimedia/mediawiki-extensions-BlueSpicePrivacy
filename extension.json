@@ -9,7 +9,7 @@
 	"type": "bluespice",
 	"version": "6.0.0-alpha",
 	"requires": {
-		"MediaWiki": ">= 1.43.0",
+		"MediaWiki": ">= 1.47.0",
 		"extensions": {
 			"BlueSpiceFoundation": ">= 5.0.0",
 			"OOJSPlus": ">= 3.0.0"

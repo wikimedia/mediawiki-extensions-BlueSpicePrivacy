@@ -7,6 +7,10 @@ use BlueSpice\Privacy\CookieConsentProvider\Base as CookieConsentProvider;
 use MediaWiki\Config\Config;
 use MediaWiki\Context\IContextSource;
 
+/**
+ * @deprecated since 6.0 - Implement BlueSpicePrivacyCookieConsentProviderGetGroupsHook
+ * in a "HookHandlers" handler instead
+ */
 abstract class BlueSpicePrivacyCookieConsentProviderGetGroups extends Hook {
 	/** @var CookieConsentProvider */
 	protected $provider;
