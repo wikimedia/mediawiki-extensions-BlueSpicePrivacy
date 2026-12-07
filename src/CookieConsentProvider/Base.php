@@ -43,8 +43,7 @@ abstract class Base implements ICookieConsentProvider {
 			[
 				$provider,
 				&$cookieGroups
-			],
-			[ 'deprecatedVersion' => '3.2' ]
+			]
 		);
 		$this->cookieGroups = $cookieGroups;
 	}
