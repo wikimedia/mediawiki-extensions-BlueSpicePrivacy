@@ -27,7 +27,8 @@
 		bs.privacy.dialog.ViewDataDialog.super.prototype.initialize.call( this );
 
 		this.indexLayout = new OO.ui.IndexLayout( {
-			expanded: true
+			expanded: true,
+			autoFocus: false
 		} );
 
 		for ( const tab in this.data ) {
