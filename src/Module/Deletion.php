@@ -18,6 +18,7 @@ use MediaWiki\Permissions\GroupPermissionsLookup;
 use MediaWiki\Permissions\PermissionManager;
 use MediaWiki\SpecialPage\SpecialPageFactory;
 use MediaWiki\Status\Status;
+use MediaWiki\User\ActorNormalization;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
 use MWStake\MediaWiki\Component\Events\NotificationEvent;
@@ -49,15 +50,17 @@ class Deletion extends ModuleRequestable {
 	 * @param GroupPermissionsLookup $groupPermissionsLookup
 	 * @param DatabaseBlockStore $databaseBlockStore
 	 * @param Config $mainConfig
+	 * @param ActorNormalization $actorNormalization
 	 */
 	public function __construct(
 		ILoadBalancer $lb, Notifier $notifier, PermissionManager $permissionManager, ConfigFactory $configFactory,
 		UserFactory $userFactory, Language $language, SpecialPageFactory $specialPageFactory,
-		GroupPermissionsLookup $groupPermissionsLookup, DatabaseBlockStore $databaseBlockStore, Config $mainConfig
+		GroupPermissionsLookup $groupPermissionsLookup, DatabaseBlockStore $databaseBlockStore, Config $mainConfig,
+		ActorNormalization $actorNormalization
 	) {
 		parent::__construct(
 			$lb, $notifier, $permissionManager, $configFactory,
-			$userFactory, $language, $specialPageFactory, $groupPermissionsLookup
+			$userFactory, $language, $specialPageFactory, $groupPermissionsLookup, $actorNormalization
 		);
 		$this->databaseBlockStore = $databaseBlockStore;
 		$this->mainConfig = $mainConfig;

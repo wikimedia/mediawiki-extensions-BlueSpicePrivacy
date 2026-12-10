@@ -76,7 +76,7 @@ class Anonymize implements IPrivacyHandler {
 		$res = $this->db->select(
 			'bs_privacy_request',
 			[ 'pr_id', 'pr_data', 'pr_module' ],
-			[ 'pr_user' => $this->oldUser->getId(), 'pr_open' => 1 ],
+			[ 'pr_actor' => $this->oldUser->getActorId(), 'pr_open' => 1 ],
 			__METHOD__
 		);
 		foreach ( $res as $row ) {

@@ -11,8 +11,10 @@ use MediaWiki\Permissions\PermissionManager;
 use MediaWiki\SpecialPage\SpecialPageFactory;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
+use MediaWiki\User\ActorNormalization;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
+use MediaWiki\User\UserIdentity;
 use MWStake\MediaWiki\Component\Events\NotificationEvent;
 use MWStake\MediaWiki\Component\Events\Notifier;
 use Wikimedia\Rdbms\ILoadBalancer;
@@ -50,12 +52,14 @@ abstract class ModuleRequestable extends Module {
 	 * @param Language $language
 	 * @param SpecialPageFactory $specialPageFactory
 	 * @param GroupPermissionsLookup $groupPermissionLookup
+	 * @param ActorNormalization $actorNormalization
 	 */
 	public function __construct(
 		ILoadBalancer $lb, Notifier $notifier, PermissionManager $permissionManager,
 		ConfigFactory $configFactory, UserFactory $userFactory, Language $language,
 		private readonly SpecialPageFactory $specialPageFactory,
-		private readonly GroupPermissionsLookup $groupPermissionLookup
+		private readonly GroupPermissionsLookup $groupPermissionLookup,
+		protected readonly ActorNormalization $actorNormalization
 	) {
 		parent::__construct( $lb, $notifier, $permissionManager );
 		$this->configFactory = $configFactory;
@@ -119,11 +123,12 @@ abstract class ModuleRequestable extends Module {
 	 * @return Status
 	 */
 	protected function checkStatus() {
-		$row = $this->lb->getConnection( DB_REPLICA )->selectRow(
+		$dbr = $this->lb->getConnection( DB_REPLICA );
+		$row = $dbr->selectRow(
 			static::TABLE_NAME,
 			'*',
 			[
-				'pr_user' => $this->user->getId(),
+				'pr_actor' => $this->findActorId( $this->user ),
 				'pr_module' => $this->getModuleName(),
 				'pr_open' => static::REQUEST_OPEN
 			],
@@ -152,10 +157,12 @@ abstract class ModuleRequestable extends Module {
 		}
 
 		$res = $this->lb->getConnection( DB_REPLICA )->select(
-			static::TABLE_NAME,
-			'*',
+			[ static::TABLE_NAME, 'actor' ],
+			[ static::TABLE_NAME . '.*', 'actor_user', 'actor_name' ],
 			[ 'pr_module' => $this->getModuleName() ],
-			__METHOD__
+			__METHOD__,
+			[],
+			[ 'actor' => [ 'LEFT JOIN', 'actor_id = pr_actor' ] ]
 		);
 
 		if ( !$res ) {
@@ -164,7 +171,7 @@ abstract class ModuleRequestable extends Module {
 
 		$requests = [];
 		foreach ( $res as $row ) {
-			$user = $this->userFactory->newFromId( $row->pr_user );
+			$user = $this->newUserFromRow( $row );
 
 			// Get how many days ago request was made
 			$ts = wfTimestamp( TS_UNIX, $row->pr_timestamp );
@@ -221,10 +228,12 @@ abstract class ModuleRequestable extends Module {
 	 */
 	protected function getRequestById( $id ) {
 		return $this->lb->getConnection( DB_REPLICA )->selectRow(
-			static::TABLE_NAME,
-			'*',
+			[ static::TABLE_NAME, 'actor' ],
+			[ static::TABLE_NAME . '.*', 'actor_user', 'actor_name' ],
 			[ 'pr_id' => $id ],
-			__METHOD__
+			__METHOD__,
+			[],
+			[ 'actor' => [ 'LEFT JOIN', 'actor_id = pr_actor' ] ]
 		);
 	}
 
@@ -239,10 +248,12 @@ abstract class ModuleRequestable extends Module {
 		$comment = isset( $data['comment'] ) ? $data['comment'] : '';
 		unset( $data['comment'] );
 
-		$res = $this->lb->getConnection( DB_PRIMARY )->insert(
+		$dbw = $this->lb->getConnection( DB_PRIMARY );
+		$res = $dbw->insert(
 			static::TABLE_NAME,
 			[
 				'pr_user' => $this->user->getId(),
+				'pr_actor' => $this->actorNormalization->acquireActorId( $this->user, $dbw ),
 				'pr_module' => $this->getModuleName(),
 				'pr_timestamp' => wfTimestamp( TS_MW ),
 				'pr_comment' => $comment,
@@ -302,7 +313,7 @@ abstract class ModuleRequestable extends Module {
 		$res = $this->lb->getConnection( DB_PRIMARY )->delete(
 			static::TABLE_NAME,
 			[
-				'pr_user' => $this->user->getId(),
+				'pr_actor' => $this->findActorId( $this->user ),
 				'pr_module' => $this->getModuleName(),
 				'pr_open' => static::REQUEST_OPEN
 			],
@@ -329,7 +340,7 @@ abstract class ModuleRequestable extends Module {
 			static::TABLE_NAME,
 			[ "pr_open" => static::REQUEST_CLOSED ],
 			[
-				'pr_user' => $userId,
+				'pr_actor' => $this->findActorId( $user ),
 				'pr_module' => $this->getModuleName(),
 				"(pr_status =" . static::REQUEST_STATUS_DENIED .
 				" OR pr_status = " . static::REQUEST_STATUS_APPROVED . ")"
@@ -387,7 +398,7 @@ abstract class ModuleRequestable extends Module {
 		}
 
 		$request = $this->getRequestById( $requestId );
-		$subjectUser = $this->userFactory->newFromId( $request->pr_user );
+		$subjectUser = $this->newUserFromRow( $request );
 
 		$this->lb->getConnection( DB_PRIMARY )->update(
 			static::TABLE_NAME,
@@ -408,6 +419,26 @@ abstract class ModuleRequestable extends Module {
 		$this->notify( $notification );
 
 		return Status::newGood();
+	}
+
+	/**
+	 * @param UserIdentity $user
+	 * @return int Actor ID, or -1 (never matches) if the user has no actor
+	 */
+	protected function findActorId( UserIdentity $user ): int {
+		return $this->actorNormalization->findActorId( $user, $this->lb->getConnection( DB_REPLICA ) ) ?? -1;
+	}
+
+	/**
+	 * @param \stdClass $row Request row joined with actor
+	 * @return User
+	 */
+	protected function newUserFromRow( $row ): User {
+		if ( $row->actor_name === null ) {
+			// Actor no longer exists (e.g. user was deleted)
+			return $this->userFactory->newFromId( (int)$row->pr_user );
+		}
+		return $this->userFactory->newFromAnyId( $row->actor_user, $row->actor_name, $row->pr_actor );
 	}
 
 	/**
