@@ -51,7 +51,8 @@
 					"class": "\\BlueSpice\\Privacy\\Module\\Anonymization",
 					"services": [
 						"DBLoadBalancer", "MWStake.Notifier", "PermissionManager", "ConfigFactory",
-						"UserFactory", "ContentLanguage", "SpecialPageFactory", "GroupPermissionsLookup"
+						"UserFactory", "ContentLanguage", "SpecialPageFactory", "GroupPermissionsLookup",
+						"ActorNormalization"
 					]
 				},
 				"deletion": {
@@ -59,7 +60,7 @@
 					"services": [
 						"DBLoadBalancer", "MWStake.Notifier", "PermissionManager", "ConfigFactory",
 						"UserFactory", "ContentLanguage", "SpecialPageFactory", "GroupPermissionsLookup",
-						"DatabaseBlockStore", "MainConfig"
+						"DatabaseBlockStore", "MainConfig", "ActorNormalization"
 					]
 				},
 				"transparency": {
@@ -570,6 +571,9 @@
 	},
 	"AutoloadNamespaces": {
 		"BlueSpice\\Privacy\\": "src/"
+	},
+	"AutoloadClasses": {
+		"PopulatePrivacyRequestActor": "maintenance/PopulatePrivacyRequestActor.php"
 	},
 	"TestAutoloadNamespaces": {
 		"BlueSpice\\Privacy\\Tests\\": "tests/phpunit/"

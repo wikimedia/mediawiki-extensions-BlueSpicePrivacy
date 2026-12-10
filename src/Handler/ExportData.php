@@ -219,7 +219,7 @@ class ExportData implements IPrivacyHandler {
 		$res = $this->db->select(
 			'logging',
 			[ '*' ],
-			[ 'log_actor' => $this->user->getId() ],
+			[ 'log_actor' => $this->user->getActorId() ],
 			__METHOD__,
 			[ 'ORDER BY' => 'log_timestamp DESC' ]
 		);

@@ -1,0 +1,188 @@
+{
+	"comment": "Add pr_actor column to bs_privacy_request",
+	"before": {
+		"name": "bs_privacy_request",
+		"columns": [
+			{
+				"name": "pr_id",
+				"type": "integer",
+				"options": {
+					"length": 6,
+					"notnull": true,
+					"autoincrement": true
+				}
+			},
+			{
+				"name": "pr_user",
+				"type": "integer",
+				"options": {
+					"length": 6,
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_module",
+				"type": "string",
+				"options": {
+					"length": 100,
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_timestamp",
+				"type": "mwtimestamp",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_comment",
+				"type": "string",
+				"options": {
+					"length": 255,
+					"notnull": false
+				}
+			},
+			{
+				"name": "pr_admin_comment",
+				"type": "string",
+				"options": {
+					"length": 255,
+					"notnull": false,
+					"default": ""
+				}
+			},
+			{
+				"name": "pr_status",
+				"type": "integer",
+				"options": {
+					"length": 1,
+					"notnull": true,
+					"default": 1
+				}
+			},
+			{
+				"name": "pr_open",
+				"type": "integer",
+				"options": {
+					"length": 1,
+					"notnull": true,
+					"default": 1
+				}
+			},
+			{
+				"name": "pr_data",
+				"type": "blob",
+				"options": {
+					"length": 65535,
+					"notnull": false
+				}
+			}
+		],
+		"indexes": [],
+		"pk": [
+			"pr_id"
+		]
+	},
+	"after": {
+		"name": "bs_privacy_request",
+		"columns": [
+			{
+				"name": "pr_id",
+				"type": "integer",
+				"options": {
+					"length": 6,
+					"notnull": true,
+					"autoincrement": true
+				}
+			},
+			{
+				"name": "pr_user",
+				"type": "integer",
+				"options": {
+					"length": 6,
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_actor",
+				"type": "bigint",
+				"options": {
+					"unsigned": true,
+					"notnull": true,
+					"default": 0
+				}
+			},
+			{
+				"name": "pr_module",
+				"type": "string",
+				"options": {
+					"length": 100,
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_timestamp",
+				"type": "mwtimestamp",
+				"options": {
+					"notnull": true
+				}
+			},
+			{
+				"name": "pr_comment",
+				"type": "string",
+				"options": {
+					"length": 255,
+					"notnull": false
+				}
+			},
+			{
+				"name": "pr_admin_comment",
+				"type": "string",
+				"options": {
+					"length": 255,
+					"notnull": false,
+					"default": ""
+				}
+			},
+			{
+				"name": "pr_status",
+				"type": "integer",
+				"options": {
+					"length": 1,
+					"notnull": true,
+					"default": 1
+				}
+			},
+			{
+				"name": "pr_open",
+				"type": "integer",
+				"options": {
+					"length": 1,
+					"notnull": true,
+					"default": 1
+				}
+			},
+			{
+				"name": "pr_data",
+				"type": "blob",
+				"options": {
+					"length": 65535,
+					"notnull": false
+				}
+			}
+		],
+		"indexes": [
+			{
+				"name": "pr_actor",
+				"columns": [
+					"pr_actor"
+				],
+				"unique": false
+			}
+		],
+		"pk": [
+			"pr_id"
+		]
+	}
+}

@@ -20,6 +20,15 @@
 				}
 			},
 			{
+				"name": "pr_actor",
+				"type": "bigint",
+				"options": {
+					"unsigned": true,
+					"notnull": true,
+					"default": 0
+				}
+			},
+			{
 				"name": "pr_module",
 				"type": "string",
 				"options": {
@@ -78,7 +87,13 @@
 				}
 			}
 		],
-		"indexes": [],
+		"indexes": [
+			{
+				"name": "pr_actor",
+				"columns": [ "pr_actor" ],
+				"unique": false
+			}
+		],
 		"pk": [
 			"pr_id"
 		]

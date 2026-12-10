@@ -5,6 +5,7 @@
 CREATE TABLE /*_*/bs_privacy_request (
   pr_id INT AUTO_INCREMENT NOT NULL,
   pr_user INT NOT NULL,
+  pr_actor BIGINT UNSIGNED DEFAULT 0 NOT NULL,
   pr_module VARCHAR(100) NOT NULL,
   pr_timestamp BINARY(14) NOT NULL,
   pr_comment VARCHAR(255) DEFAULT NULL,
@@ -12,5 +13,6 @@ CREATE TABLE /*_*/bs_privacy_request (
   pr_status INT DEFAULT 1 NOT NULL,
   pr_open INT DEFAULT 1 NOT NULL,
   pr_data BLOB DEFAULT NULL,
+  INDEX pr_actor (pr_actor),
   PRIMARY KEY(pr_id)
 ) /*$wgDBTableOptions*/;

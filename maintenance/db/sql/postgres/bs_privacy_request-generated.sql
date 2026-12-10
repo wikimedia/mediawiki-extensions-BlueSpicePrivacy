@@ -5,6 +5,7 @@
 CREATE TABLE bs_privacy_request (
   pr_id SERIAL NOT NULL,
   pr_user INT NOT NULL,
+  pr_actor BIGINT DEFAULT 0 NOT NULL,
   pr_module VARCHAR(100) NOT NULL,
   pr_timestamp TIMESTAMPTZ NOT NULL,
   pr_comment VARCHAR(255) DEFAULT NULL,
@@ -14,3 +15,5 @@ CREATE TABLE bs_privacy_request (
   pr_data TEXT DEFAULT NULL,
   PRIMARY KEY(pr_id)
 );
+
+CREATE INDEX pr_actor ON bs_privacy_request (pr_actor);

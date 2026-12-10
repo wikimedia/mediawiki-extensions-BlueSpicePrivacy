@@ -5,6 +5,7 @@
 CREATE TABLE /*_*/bs_privacy_request (
   pr_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   pr_user INTEGER NOT NULL,
+  pr_actor BIGINT UNSIGNED DEFAULT 0 NOT NULL,
   pr_module VARCHAR(100) NOT NULL,
   pr_timestamp BLOB NOT NULL,
   pr_comment VARCHAR(255) DEFAULT NULL,
@@ -13,3 +14,5 @@ CREATE TABLE /*_*/bs_privacy_request (
   pr_open INTEGER DEFAULT 1 NOT NULL,
   pr_data BLOB DEFAULT NULL
 );
+
+CREATE INDEX pr_actor ON /*_*/bs_privacy_request (pr_actor);
